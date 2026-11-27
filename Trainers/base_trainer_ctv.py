@@ -34,8 +34,10 @@ class BaseTrainerCTV(pl.LightningModule):
         self.alpha = alpha
         self.use_unif = use_unif
     def training_step(self,batch,batch_idx):
-        x, _ = batch['features'] ,  batch['gtscore']
-        proj, y_preds = self.model(x)
+        x, _ = batch['visual_features'] ,  batch['gtscore']
+        y_outputs  = self.model(x)
+        proj = y_outputs['projection']
+        y_preds = y_outputs['model_predictions']
         laln, lunif, lunif_fv, lunq = self.criterion(x,proj,y_preds,self.ratio_s,self.ratio_k1)
 
         if self.use_unq:
@@ -43,13 +45,20 @@ class BaseTrainerCTV(pl.LightningModule):
         return laln.mean() +self.alpha*lunif.mean()
 
     def validation_step(self, batch, batch_idx):
-        x, y, video_key = batch['features'] ,  batch['gtscore'],batch['data_points']
+        x, y, video_key = batch['visual_features'] ,  batch['gtscore'],batch['data_points']
         proj, y_preds = self.model(x)
+        y_outputs  = self.model(x)
+        proj = y_outputs['projection']
+        y_preds = y_outputs['model_predictions']
         y_output = self.pred_criterion(x,proj,y_preds,self.ratio_s,self.ratio_k1,self.use_unif,self.use_unq)
         dataset,video_index = video_key[0].split('/')
         y_output = BaseTrainerCTV.post_process_ctv(y_output,dataset)
         metadata = self.metadata_stores.get(dataset,video_index)
         ground_truth_data = self.metadata_stores.get_gt(dataset,video_index)
+        dataloader = self.trainer.val_dataloaders
+        dataset_obj = dataloader.dataset
+        positions = dataset_obj.get_positions(dataset,video_index)
+        metadata['positions'] = positions
         eval_type = self.eval_type[dataset]
         post_process = self.post_process_dict[dataset]
         if self.eval_criterion =='corr':
