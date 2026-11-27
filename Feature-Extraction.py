@@ -89,7 +89,7 @@ def run_feature_extractor_hf(dataset_name,video_base_path,save_name):
     # processor = AutoProcessor.from_pretrained("openai/clip-vit-base-patch32")
     model= Siglip2VisionModel.from_pretrained("google/siglip2-base-patch16-naflex")
     processor = AutoProcessor.from_pretrained("google/siglip2-base-patch16-naflex")
-    torch_extract = HFVideoExtractor(fps = 1.5,model = model,preprocessor = processor,
+    torch_extract = HFVideoExtractor(fps = 2,model = model,preprocessor = processor,
                                     pooler_att='pooler_output',batch_size = 300,device='cuda')
     if dataset_name =='summe':
         metadata_file = h5py.File('Data/Metadata/summe_metadata.h5','r')
@@ -140,7 +140,7 @@ def run_feature_extractor_hf(dataset_name,video_base_path,save_name):
 if __name__ == "__main__":
     #run_feature_extractor_base('summe','/home/aash/Datasets/summe','resnet_summe')
     #run_feature_extractor_hf('tvsum','/home/aash/Datasets/tvsum','clip_tvsum')
-    # run_feature_extractor_hf('tvsum','/home/aash/Datasets/tvsum','siglip2_tvsum')
-    # run_feature_extractor_hf('summe','/home/aash/Datasets/summe','siglip2_summe')
-    run_feature_extractor_base('tvsum','/home/aash/Datasets/tvsum','resnet_tvsum')
-    run_feature_extractor_base('summe','/home/aash/Datasets/summe','resnet_summe')
+    run_feature_extractor_hf('tvsum','/home/aash/Datasets/tvsum','siglip2_tvsum')
+    run_feature_extractor_hf('summe','/home/aash/Datasets/summe','siglip2_summe')
+    # run_feature_extractor_base('tvsum','/home/aash/Datasets/tvsum','resnet_tvsum')
+    # run_feature_extractor_base('summe','/home/aash/Datasets/summe','resnet_summe')

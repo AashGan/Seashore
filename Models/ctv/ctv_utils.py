@@ -57,6 +57,9 @@ def ctv_loss_model_train(frame_features,proj,scores):
   return laln, lunif, lunif_fv, lunq
 
 def ctv_loss_model_pred(feats,proj,unq_scores,ratio_s,ratio_k1,use_unif=True,use_unique=False):
+  """
+  Note: This will return the output as a 1D array, so only use it in the prediction step
+  """
   assert (len(feats.shape) == 3) and (len(proj.shape) == 3)
   with torch.no_grad():
       norm_raw = F.normalize(feats, p=2, dim=-1)
@@ -75,7 +78,11 @@ def ctv_loss_model_pred(feats,proj,unq_scores,ratio_s,ratio_k1,use_unif=True,use
   laln = pos.mean(dim=-1)
   
   lunif = diff_mat.mul(-2).exp().mean(dim=-1).log()
+  laln = laln.flatten().cpu()
+  lunif = lunif.flatten().cpu()
 
+  laln = (laln - laln.min()) / (laln.max() - laln.min())
+  lunif = (lunif - lunif.min()) / (lunif.max() - lunif.min())
   unq_scores = unq_scores.cpu().flatten()
   unq_scores = (unq_scores - unq_scores.min()) / (unq_scores.max() - unq_scores.min())
   scores  = laln

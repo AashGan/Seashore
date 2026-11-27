@@ -151,4 +151,4 @@ class TransformerEncoder(nn.Module):
         for i, enc_layer in enumerate(self.layer_stack):
             enc_output, _ = enc_layer(enc_output)
         scores = self.score(self.unq_est(enc_output.detach())[0])
-        return enc_output, scores.squeeze(-1)
+        return {'projection': enc_output, 'model_predictions': scores.squeeze(-1)}
