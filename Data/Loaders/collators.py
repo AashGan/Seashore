@@ -1,7 +1,7 @@
 import torch
 from torch.utils.data import DataLoader
 from torch.nn.utils.rnn import pad_sequence
-
+import torch.nn.functional as F
 
 def batch_collate_fn(batch):
     """
@@ -67,7 +67,7 @@ def batch_text_visual(batch):
     mask = torch.arange(gtscore.size(1))[None, :]< lengths[:, None]
     text_mask = torch.arange(textual_features.size(1))[None,:] < text_lengths[:,None]
 
-    return {"visual_features":torch.tensor(visual_features), "text_features": torch.tensor(textual_features)
+    return {"visual_features":torch.tensor(visual_features,dtype=torch.float32), "text_features": torch.tensor(textual_features,dtype = torch.float32)
             ,"gtscore": gtscore,"visual_mask": mask,'text_mask':text_mask,"data_points" : data_points}
 
 def batch_multi_text_visual(batch):
@@ -170,15 +170,27 @@ def custom_videoxum_collator(batch):
     # Duplicate the inputs to match the size of the GT
     visual_features = [torch.from_numpy(batch[i]['visual_features']) for i in range(len(batch)) for _ in range(batch[i]['multi_text_features'].shape[0]) ]
     lengths = torch.tensor([len(x) for x in visual_features])
-    # Find the text lengths 
-    # Then pad the 
+    max_length = max(lengths)
     data_points = [x["data_points"] for x in batch]
-    textual_features = torch.tensor([x['multi_text_features'] for x in batch]).squeeze().flatten(start_dim=0,end_dim=1) # As SD-VSUM specifically releases all features as batch
-    gtscore = [torch.from_numpy(batch[i]["gtscore"]) for i in range(len(batch)) for _ in range(batch[i]['gtscore'].shape[0]) ]
+    textual_features = [x['multi_text_features'] for x in batch]
+    max_len = max(x['multi_text_features'].shape[1] for x in batch)
+    if len(textual_features)>1:
+        textual_features = torch.stack([
+                F.pad(torch.from_numpy(x), (0, 0, 0, max_len - x.shape[1]))
+                for x in textual_features
+            ]   )
+        textual_features = torch.tensor(textual_features).squeeze().flatten(start_dim=0,end_dim=1) # As SD-VSUM specifically releases all features as batch
+    else:
+        textual_features = torch.tensor(textual_features)[0]
+    gtscore = [torch.from_numpy(x['gtscore']) for x in batch]
+    if len(gtscore) > 1:
+        gtscore = torch.stack([torch.nn.functional.pad(t,(0,max_length-t.size(1)),value=-1) for t in gtscore])
+    else:
+        gtscore = torch.stack(gtscore)[0]
     visual_features = pad_sequence(visual_features, batch_first=True, padding_value=0)
     text_mask = torch.where(textual_features.count_nonzero(dim=2) ==0,False,True)
     visual_mask = torch.arange(visual_features.size(1))[None,:] < lengths [:,None]
-    return {"visual_features":torch.tensor(visual_features), "text_features": torch.tensor(textual_features)
+    return {"visual_features":torch.tensor(visual_features,dtype=torch.float32), "text_features": torch.tensor(textual_features,dtype=torch.float32)
             ,"gtscore": gtscore,"visual_mask": visual_mask,'text_mask':text_mask,"data_points" : data_points}
 
 collate_dict = {'visual_feat':batch_collate_fn,'visual_text_feat':batch_text_visual,
