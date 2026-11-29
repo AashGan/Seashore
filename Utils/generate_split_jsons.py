@@ -2,18 +2,18 @@ import json
 import numpy as np
 from sklearn.model_selection import KFold
 import argparse
-with open('split_files/mr_hisum_split.json') as f:
-    mr_hisum_splits = json.load(f)
+# with open('split_files/mr_hisum_split.json') as f:
+#     mr_hisum_splits = json.load(f)
 
-mr_hisum_train_videos =[f'mrhisum/{video}' for video in mr_hisum_splits['train_keys']]
-mr_hisum_val_videos =[f'mrhisum/{video}' for video in mr_hisum_splits['val_keys']]
-mr_hisum_test_videos =[f'mrhisum/{video}' for video in mr_hisum_splits['test_keys']]
+# mr_hisum_train_videos =[f'mrhisum/{video}' for video in mr_hisum_splits['train_keys']]
+# mr_hisum_val_videos =[f'mrhisum/{video}' for video in mr_hisum_splits['val_keys']]
+# mr_hisum_test_videos =[f'mrhisum/{video}' for video in mr_hisum_splits['test_keys']]
 
 tvsum_videos = [f'tvsum/video_{i}' for i in range(1,51)]
 summe_videos = [f'summe/video_{i}' for i in range(1,26)]
 # Add VideoXum Here\
 
-dataset_video_list = {'tvsum':tvsum_videos,'summe':summe_videos,'mrhisum':[mr_hisum_train_videos,mr_hisum_val_videos,mr_hisum_test_videos]}
+dataset_video_list = {'tvsum':tvsum_videos,'summe':summe_videos,'mrhisum':[]}
 def create_canonical_splits(dataset_name,seed = 15,additional_name=None):
     if dataset_name in ['tvsum','summe']:
         print('Generate Cross Validation Split')

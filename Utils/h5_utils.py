@@ -1,5 +1,5 @@
 import h5py
-
+import json 
 
 def read_and_rename(h5path,name_map_dict):
     """
@@ -31,6 +31,13 @@ def combine_h5(h5_1_file,h5_2_file,final_h5):
 def copy_h5(source_h5,dest_h5):
     for key in source_h5.keys():
         source_h5.copy(key,dest_h5)
+
+def copy_captions(h5_file,captions_source):
+    with open(captions_source,'r') as f:
+        caption_dict = json.load(f)
+    with h5py.File(h5_file,'r+') as dst:
+        for key in dst.keys():
+            dst.create_dataset(f'{key}/text_summary',data = caption_dict[key])
 
 def copy_subkey(src_path, dst_path, subkey):
         with h5py.File(src_path, "r") as src, \

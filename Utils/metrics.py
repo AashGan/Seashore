@@ -125,19 +125,19 @@ def post_process_preds(pred,metadata,post_process,selection_percentage=0.15):
     else:
         raise ValueError('provide an eval type: [none,upsample,summary_gen]')
 
-def process_and_route_single(pred:torch.tensor,gt:torch.tensor,metadata:dict,ground_truth_data:dict,
+def process_and_route_single(pred:torch.Tensor,gt:torch.Tensor,metadata:dict,ground_truth_data:dict,
                              eval_type:str,post_process:str = "upsample",f1_source:str= None,metric='corr',**kwargs):
 
     selection_percentage = kwargs.get('selection_percentage',0.15)
-    pred = pred.to('cpu').squeeze().numpy()
-    gt = gt.to('cpu').squeeze().numpy()
+    pred = pred.to('cpu').squeeze().numpy() if isinstance(pred,torch.Tensor) else pred
+    gt = gt.to('cpu').squeeze().numpy() if isinstance(gt,torch.Tensor) else gt
     pred = post_process_preds(pred,metadata,post_process,selection_percentage) # Does the post-procesing based on type
     if metric =="corr":
         # Returns both Kendall and Spearman Correlation
         return evaluate_correlation(pred,gt,ground_truth_data,eval_type,post_process,metadata['positions'])
     elif metric =="f1":
         assert post_process in ['summary_gen','binarize_top_k',"summary_gen_no_up"], "For F1 evaluation Post processing must be summary_gen, or binarize_top_k"
-        return evaluate_f1(pred,ground_truth_data,metadata,post_process,eval_type)
+        return evaluate_f1(pred,gt,ground_truth_data,metadata,post_process,eval_type)
     else:
         raise ValueError('provide an eval type: [corr,f1]')
     
@@ -151,18 +151,20 @@ def evaluate_correlation(pred,gt,ground_truth_data,eval_type,post_process,positi
             if positions is not None:
                 user_score = user_score[:,positions]
         # We do list comprenehsion as we always assume user_score to be a list
+
+        
         all_kendalls = [eval_kendall(pred,gt_i) for gt_i in user_score]
         all_spearmans = [eval_spearman(pred,gt_i) for gt_i in user_score]
 
         return {"kendall":np.mean(all_kendalls),"spearman":np.mean(all_spearmans)}
     elif eval_type == "user_summary":
         user_score = ground_truth_data['user_summary']
-        if post_process == "none":
-
+        if post_process in ['binarize_top_k','summary_gen_no_up','none'] and len(user_score[0])!=len(pred):
         # We do list comprenehsion since all of them have multiple summaries
             all_kendalls = [eval_kendall(pred,gt_i[positions]) for gt_i in user_score]
             all_spearmans = [eval_spearman(pred,gt_i[positions]) for gt_i in user_score]
         else:
+            print(user_score.shape)
             all_kendalls = [eval_kendall(pred,gt_i) for gt_i in user_score]
             all_spearmans = [eval_spearman(pred,gt_i) for gt_i in user_score]
 
@@ -172,13 +174,15 @@ def evaluate_correlation(pred,gt,ground_truth_data,eval_type,post_process,positi
 
     
 #TODO: implement f1, which takes the eval_type to have the "max" and "best" eval thing from past research
-def evaluate_f1(pred,ground_truth_data,metadata,post_process,eval_type,f1_source=None):
+def evaluate_f1(pred,gt,ground_truth_data,metadata,post_process,eval_type,f1_source=None):
     assert eval_type in ['max','avg'], "evaluation is done either max or average"
     if f1_source is None or f1_source =='user_summary':
         user_summaries = ground_truth_data['user_summary']
     elif f1_source =='user_score':
         user_summaries = ground_truth_data['user_score']
     scores = []
+    if eval_type =='gt':
+        return f1_score(pred,gt)
     for user_summary in user_summaries:
         if post_process in ['binarize_top_k','summary_gen_no_up']:
             if len(pred)!= len(user_summary):
@@ -192,6 +196,7 @@ def evaluate_f1(pred,ground_truth_data,metadata,post_process,eval_type,f1_source
         return np.max(scores)
     elif eval_type == "avg":
         return np.average(scores)
+    
     else:
         raise NotImplementedError
 
