@@ -120,7 +120,7 @@ class CrossAttention(nn.Module):
 
         scores = torch.matmul(q,k.transpose(-2, -1))
       
-        scores = scores / math.sqrt(self.head_dim)
+        #scores = scores / math.sqrt(self.head_dim)
         if text_mask is not None:
           mask = text_mask[:,None,None,:]
           scores = scores.masked_fill(
@@ -142,6 +142,7 @@ class CrossAttention(nn.Module):
             N,
             D_vision
         )
+        output = self.out(output)
         if visual_mask is not None:
             output = output.masked_fill(~visual_mask.unsqueeze(-1),0.0)
 

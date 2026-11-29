@@ -18,6 +18,6 @@ if __name__ == "__main__":
     directory = 'Configs/model_configs/clip_it'
     if not os.path.exists(directory):
         os.makedirs(directory,exist_ok=True)
-    save_name = 'clip_it_tvsum.json'
+    save_name = 'clip_it_summe.json'
     save_path = os.path.join(directory,save_name)
     generate_json(save_path)

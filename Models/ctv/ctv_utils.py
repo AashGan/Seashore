@@ -28,7 +28,8 @@ def ctv_functional(frame_features,use_unif=True):
     return scores*lunif
   return scores
 
-def ctv_loss_model_train(frame_features,proj,scores,s=20):
+def ctv_loss_model_train(frame_features,proj,ratio_s,ratio_k1,scores,s=20):
+  assert (len(frame_features.shape) == 3) and (len(proj.shape) == 3)
   norm_raw = F.normalize(frame_features,p=2,dim=-1)
   xy_raw = torch.einsum('bmc, bnc -> bmn', norm_raw, norm_raw)
   norm_proj = F.normalize(proj,p=2,dim=-1)

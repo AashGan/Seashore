@@ -335,7 +335,7 @@ class BinaryCrossEntropy(VideoLoss):
 
         
 
-        return F.binary_cross_entropy(pred,target)
+        return F.binary_cross_entropy(pred.float(),target.float())
 
     
     def get_required_inputs(self) -> set[str]:

@@ -9,7 +9,7 @@ class VTSum_BLIP_TT(nn.Module):
                  file_path = 'Supplemental/video_xum_supp/model_base_capfilt_large.pth',
                  med_config='Supplemental/video_xum_supp/med_config.json',
                  prompt='a video of ',
-                 max_text_length=128):
+                 max_text_length=128,project=False):
         """ VTSum_BLIP model with Temporal Transformer (TT)
         But without loss computed in the nn.Module
         Also Saliency scores returns sigmoid output
@@ -21,8 +21,8 @@ class VTSum_BLIP_TT(nn.Module):
 
         """
         super().__init__()
-        self.vision_width = dim
-        self.position_embeddings = nn.Embedding(512, self.vision_width)
+        self.vision_width = 768
+        self.position_embeddings = nn.Embedding(512, 768) # Since has to be decoder compatible
         self.tt, tt_width = create_tt(
             self.vision_width, depth=tt_depth)
         assert tt_width == self.vision_width
@@ -34,6 +34,8 @@ class VTSum_BLIP_TT(nn.Module):
         self.max_text_length = max_text_length
         self.prompt = prompt
         self.prompt_length = len(self.tokenizer(self.prompt).input_ids) - 1
+        print('project is', project)
+        self.project =nn.Linear(dim,768) if  project else  nn.Identity()  # This projects the features so the text decoder can use it
 
 
     def _interpolate_pos_embed(self, pos_embed, video_length):
@@ -48,6 +50,7 @@ class VTSum_BLIP_TT(nn.Module):
     def forward(self,video_embeddings,tsum_labels,video_mask = None):
       """ Passing TSUM labels j
       """
+      video_embeddings = self.project(video_embeddings)
       position_embeddings = self._interpolate_pos_embed(self.position_embeddings.weight, video_embeddings.size(1))
       video_embeddings = video_embeddings + position_embeddings
 
@@ -66,10 +69,8 @@ class VTSum_BLIP_TT(nn.Module):
 
       decoder_targets = text.input_ids.masked_fill(text.input_ids == self.tokenizer.pad_token_id, -100)
       decoder_targets[:, :self.prompt_length] = -100
-      if video_mask is not None:
-        video_mask = video_mask.long()
-      else:
-          video_mask = torch.ones_like(saliency_scores).to(video_embeddings.device)
+      if video_mask is None:
+            video_mask = torch.ones(video_embeddings.shape[:2], dtype=torch.bool,device=video_embeddings.device)
       decoder_output = self.text_decoder(
           input_ids=text.input_ids,
           attention_mask=text.attention_mask,
@@ -159,6 +160,7 @@ class VTSum_BLIP_TT_CA(VTSum_BLIP_TT):
     self.local_atten_head = LocalAttenModule(
         dim=self.vision_width)
   def forward(self, video_embeddings, tsum_labels,video_mask = None):
+    video_embeddings = self.project(video_embeddings)
     position_embeddings = self._interpolate_pos_embed(self.position_embeddings.weight, video_embeddings.size(1))
     video_embeddings = video_embeddings + position_embeddings
 

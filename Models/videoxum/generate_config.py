@@ -13,6 +13,6 @@ if __name__ == "__main__":
     directory = 'Configs/model_configs/vtsum_blip_tt_ca'
     if not os.path.exists(directory):
         os.makedirs(directory,exist_ok=True)
-    save_name = 'vtsum_blip_tt_ca'
+    save_name = 'vtsum_blip_tt_ca_videoxum.json'
     save_path = os.path.join(directory,save_name)
     generate_json(save_path)

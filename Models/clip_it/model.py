@@ -17,7 +17,7 @@ class CLIP_IT(nn.Module):
         n_head_language: int = 4,
         n_head_transformer: int = 8,
         n_transformer_layers: int = 6,
-        transformer_droput: float = 0.1,
+        transformer_droput: float = 0.1,return_features: bool = False 
     ) -> None:
         super().__init__()
 
@@ -31,6 +31,7 @@ class CLIP_IT(nn.Module):
             transformer_droput,
         )
         self.feature_convolution = nn.Conv2d(n_frame_features, n_frame_features, 1)
+        self.return_features= return_features
 
     def forward(
         self,
@@ -38,7 +39,7 @@ class CLIP_IT(nn.Module):
         text_embed: torch.Tensor,
         frame_mask: torch.Tensor | None = None,
         text_mask: torch.Tensor | None = None,
-        return_features: bool = False,
+
     ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
         """
         Args:
@@ -72,10 +73,9 @@ class CLIP_IT(nn.Module):
         attended_features = self.lg_attention.forward(x, text_embed, mask)
 
         output = self.scoring_transformer.forward(
-            attended_features, frame_mask=frame_mask, return_features=return_features
+            attended_features, frame_mask=frame_mask, return_features=self.return_features
         )
-
-        if return_features:
+        if self.return_features:
             score, features = output
             conv_features = self.feature_convolution.forward(features)
             return {'model_predictions':score.sigmoid(),'projection': conv_features}
