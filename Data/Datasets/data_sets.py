@@ -126,10 +126,11 @@ class MultiModalh5Loader(Dataset):
                file_name,included_keys,
                multi_obj=False,
                shuffler_obj:ShuffleComposer = None,
-               sampled_frames:int = None,normalize=False):
+               sampled_frames:int = None,normalize=False,feature_path = 'multi_modal'):
     with open(split_file,'r') as f:
           self.split_file = json.load(f)
     self.data_points = self.split_file[cross_val_idx][split_type]
+    self.feature_path = feature_path
     self.included_dataset = list({sample.split('/',1)[0] for sample in self.data_points})
     self.file_name = file_name
     self._create_data_dict(self.included_dataset)
@@ -138,7 +139,7 @@ class MultiModalh5Loader(Dataset):
     self.shuffler_obj = shuffler_obj
     self.multi_obj = multi_obj
     self.normalize = normalize
-
+    
 
   def __len__(self):
       return len(self.data_points)
@@ -146,7 +147,7 @@ class MultiModalh5Loader(Dataset):
   def _create_data_dict(self,included_datasets):
       self.dataset_dict = {}
       for dataset in included_datasets:
-        data_paths = os.path.join(base_file_path,f'multi_modal',f'{self.file_name}_{dataset}.h5')
+        data_paths = os.path.join(base_file_path,self.feature_path,f'{self.file_name}_{dataset}.h5')
         self.dataset_dict[dataset]= h5py.File(data_paths,'r')
   
   def get_positions(self,dataset_name,video_index):
