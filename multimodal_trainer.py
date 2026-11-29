@@ -24,7 +24,6 @@ def run_train(config):
     # Model parameters
     model_parameters = parse_and_return_json(model_configs['model_parameter_path'])
     model_name = model_configs['model_name']
-    loss_weights = model_configs.get('loss_weights',[17,1])
     leaderboard_id = model_configs.get('leaderboard_id',model_configs['model_name'])
 
     # Dataset stuff 
@@ -71,7 +70,7 @@ def run_train(config):
         loader_params['split_type'] = 'train'
         train_dataset = dataset_obj(**loader_params,shuffler_obj=shuffler_params)
         loader_params['split_type'] = 'val'
-        loader_params['multi_obj'] = False
+        # loader_params['multi_obj'] = False
         val_dataset = dataset_obj(**loader_params)
         train_dataloader =  DataLoader(train_dataset,shuffle=True,collate_fn=batch_collate_fn,batch_size = batch_size)
         val_dataloader =  DataLoader(val_dataset,shuffle=False,collate_fn=val_batch_collate_fn,batch_size = 1)
@@ -82,7 +81,7 @@ def run_train(config):
                                                 mode="max",
                                                 save_top_k=save_top_k,
                                                 )
-        early_stop = EarlyStopping(monitor=log_metric,patience=7,mode='max',strict = True,verbose=True)
+        early_stop = EarlyStopping(monitor=log_metric,patience=15,mode='max',strict = True,verbose=True)
         trainer = pl.Trainer(max_epochs = epochs,  callbacks=[early_stop,
         checkpoint
     ],devices=device) 

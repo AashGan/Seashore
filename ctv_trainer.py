@@ -70,12 +70,12 @@ def run_train(config):
         batch_collate_fn = collate_dict[collate_type]
 
     batch_size = data_configs['batch_size']
-    if collate_type is None and batch_size>1:
-        if sampled_frames is not None:
-            pass
-        else:
-            print('Cannot run batch size>1 without a collator function setting batch size to 1')
-            batch_size = 1
+    # if collate_type is None and batch_size>1:
+    #     if sampled_frames is not None:
+    #         pass
+    #     else:
+    #         print('Cannot run batch size>1 without a collator function setting batch size to 1')
+    #         batch_size = 1
     # Evaluation configs
     eval_type = eval_configs['eval_type']
     eval_criterion = eval_configs['eval_criterion']
@@ -92,14 +92,15 @@ def run_train(config):
         loader_params['split_type'] = 'train'
         train_dataset = dataset_obj(**loader_params,shuffler_obj=shuffler_params)
         loader_params['split_type'] = 'val'
+        loader_params['sampled_frames'] = None
         val_dataset = dataset_obj(**loader_params)
         train_dataloader =  DataLoader(train_dataset,shuffle=True,collate_fn=batch_collate_fn,batch_size = batch_size)
         val_dataloader =  DataLoader(val_dataset,shuffle=False,batch_size = 1)
         #TODO: Adjust the lightning module to have the learning rate 
         lightning_module = BaseTrainerCTV(model,train_dataset.included_dataset,eval_type,post_process_dict,
-                                          train_div=train_div, use_unif=use_unif,use_unq=use_unq,
-                                          alpha = alpha, ratio_s=ratio_s,ratio_k1= ratio_k1,
-                                          lr = learning_rate,eval_criterion=eval_criterion)
+                                            train_div=train_div, use_unif=use_unif,use_unq=use_unq,
+                                            alpha = alpha, ratio_s=ratio_s,ratio_k1= ratio_k1,
+                                            lr = learning_rate,eval_criterion=eval_criterion)
         checkpoint = ModelCheckpoint(
                                         monitor=log_metric,
                                         mode="max",
@@ -117,19 +118,22 @@ def run_train(config):
         split_scores = []
         print('Running Cross Val')
         for i in range(len(data_splits)):
-#TODO add a dict to make the multimodal dataset object work here  function here as well
+    #TODO add a dict to make the multimodal dataset object work here  function here as well
+    
             model = model_dict[model_name](**model_parameters)
             loader_params['cross_val_idx'] = i
             loader_params['split_type'] = 'train'
+            loader_params['sampled_frames'] = sampled_frames
             train_dataset = dataset_obj(**loader_params,shuffler_obj=shuffler_params)
             loader_params['split_type'] = 'val'
+            loader_params['sampled_frames'] = None
             val_dataset = dataset_obj(**loader_params)
             train_dataloader = DataLoader(train_dataset,shuffle=True,collate_fn=batch_collate_fn,batch_size = batch_size)
             val_dataloader   = DataLoader(val_dataset,shuffle=False,batch_size = 1)
             lightning_module = BaseTrainerCTV(model,train_dataset.included_dataset,eval_type,post_process_dict,
-                                          train_div=train_div, use_unif=use_unif,use_unq=use_unq,
-                                          alpha = alpha, ratio_s=ratio_s,ratio_k1= ratio_k1,
-                                          lr = learning_rate,eval_criterion=eval_criterion)
+                                            train_div=train_div, use_unif=use_unif,use_unq=use_unq,
+                                            alpha = alpha, ratio_s=ratio_s,ratio_k1= ratio_k1,
+                                            lr = learning_rate,eval_criterion=eval_criterion)
             checkpoint = ModelCheckpoint(
                                                     monitor=log_metric,
                                                     mode="max",
@@ -153,3 +157,9 @@ def run_train(config):
     post_process_type_dataset = post_process_dict[dataset_name]
 
     write_to_leaderboard(result,leaderboard_id,dataset_name,log_metric,eval_type_dataset,post_process_type_dataset,split_type)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config_path", help="Provide the path to the configuration here")
+    args = parser.parse_args()
+    run_train(args.config_path)
