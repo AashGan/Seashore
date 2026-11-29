@@ -33,16 +33,26 @@ def run_text_feature_extractor_hf(json_path,hf_model,processor,save_name,target_
     sentence_feature_extractor = HFTextWrapper(hf_model,processor,target_key)
     caption_dict = open_and_return_json(json_path)
     embedding_dict = {}
+    failure_dict = {}
+
     processor_kwargs = processor_kwargs
     for key in caption_dict.keys():
-        captions = caption_dict[key]
-        embedding_dict[key] = sentence_feature_extractor(captions,processor_kwargs=processor_kwargs).numpy()
+        print(key)
+        try:
+            captions = caption_dict[key]
+            embedding_dict[key] = sentence_feature_extractor(captions,processor_kwargs=processor_kwargs).numpy()
+        except Exception as e: 
+            print(e)
+            failure_dict[key] = caption_dict[key]
     with h5py.File(save_name,'w') as f1:
         if metadata_source is not None:
             with h5py.File(metadata_source, 'r') as f2:
                 copy_h5(f2,f1)
         for key in embedding_dict.keys():
             f1.create_dataset(f'{key}/text_features',data = embedding_dict[key])
+    print(f'total failures: {len(failure_dict)}')
+    with open('failure_videoxum.json','w') as f:
+        json.dump(failure_dict,f)
 
     
     
@@ -91,8 +101,10 @@ if __name__ == "__main__":
     model = SiglipTextModel.from_pretrained(model_name)
     run_text_feature_extractor_hf(json_path,model,processor,save_name,'pooler_output',processor_kwargs,device = 'cpu')
     json_path = 'Captioners/refined_captions/refined_complete_summe.json'
-    model_name = "google/siglip2-base-patch16-224"
     save_name = 'summe_siglip_text.h5'
+    run_text_feature_extractor_hf(json_path,model,processor,save_name,'pooler_output',processor_kwargs,device = 'cpu')
+    json_path = 'Captioners/whole_video/videoxum_complete.json'
+    save_name = 'videoxum_siglip_text.h5'
     run_text_feature_extractor_hf(json_path,model,processor,save_name,'pooler_output',processor_kwargs,device = 'cpu')
 
     # model_id = "Qwen/Qwen3.5-4B"

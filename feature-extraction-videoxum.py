@@ -127,13 +127,14 @@ def run_feature_extractor_base(video_base_path,save_name):
 
 
 def run_feature_extractor_hf(video_base_path,save_name):
-    model = CLIPVisionModel.from_pretrained(
-    "openai/clip-vit-base-patch32"
-    )
-    processor = AutoProcessor.from_pretrained(
-        "openai/clip-vit-base-patch32"
-    )
-
+    # model = CLIPVisionModel.from_pretrained(
+    # "openai/clip-vit-base-patch32"
+    # )
+    # processor = AutoProcessor.from_pretrained(
+    #     "openai/clip-vit-base-patch32"
+    # )
+    model= Siglip2VisionModel.from_pretrained("google/siglip2-base-patch16-naflex")
+    processor = AutoProcessor.from_pretrained("google/siglip2-base-patch16-naflex")
     torch_extract = HFVideoExtractor(fps = 1,model = model,preprocessor = processor,
                                     pooler_att='pooler_output',batch_size = 500,device='cuda')
 
@@ -150,7 +151,8 @@ def run_feature_extractor_hf(video_base_path,save_name):
                 raise "Error, no file found"
             features,positions = torch_extract(video_path)
             if len(features)>metadata_file[video]['gtscore_xum'][...].shape[1]:
-                features = features[:len(metadata_file[video]['gtscore_xum'][...].shape[1])]
+                features = features[:metadata_file[video]['gtscore_xum'][...].shape[1]]
+            assert len(features) == len(metadata_file[video]['gtscore'][...])
             shot_bounds = metadata_file[video]['shot_bounds'][...] # TODO: Mathieu, adding another source for shot boundaries here could be nice
             n_frames = metadata_file[video]['n_frames'][()]
             user_summary = metadata_file[video]['user_summary'][...]
@@ -161,7 +163,6 @@ def run_feature_extractor_hf(video_base_path,save_name):
             f.create_dataset(f'{video}/n_frames',data=n_frames)
             f.create_dataset(f'{video}/positions',data=positions)
             f.create_dataset(f'{video}/user_summary',data=user_summary)
-            f.create_dataset(f'{video}/user_score',data=metadata_file[video]['user_score'][...])
             f.create_dataset(f'{video}/text_summary',data=metadata_file[video]['text_summary'][:])
             f.create_dataset(f'{video}/vsum_time_stamps',data=metadata_file[video]['vsum_time_stamps'][...])
             f.create_dataset(f'{video}/activitynet_video_id',data=metadata_file[video]['activitynet_video_id'][()])
@@ -170,5 +171,5 @@ def run_feature_extractor_hf(video_base_path,save_name):
 if __name__ == "__main__":
     #generate_metadata_h5()
     # #run_feature_extractor_hf(data_source,"siglip2_videoxum")
-    run_feature_extractor_base(data_source,"resnet_videoxum")
-    # run_feature_extractor_hf(data_source,"clip_videoxum")
+    #run_feature_extractor_base(data_source,"resnet_videoxum")
+    run_feature_extractor_hf(data_source,"siglip2_videoxum")
