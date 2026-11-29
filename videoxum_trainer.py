@@ -75,7 +75,6 @@ def run_train(config):
     loader_params  = data_configs['loader_config']['params']
     data_splits = parse_and_return_json(loader_params['split_file']) # This checks if we need to run val or cross val
     dataset_name,split_type = eval_configs['eval_dataset'],eval_configs['split_type']
-
     # Learning stuff
     epochs = data_configs.get('epochs',15)
     learning_rate  = data_configs.get('lr',1e-5)
