@@ -58,20 +58,21 @@ class InstructionTunerFeatures():
     def _create_system_message(self,system_message,example_text):
         system_messages = [{"role":"system","content":[{"type": "text", "text": system_message}]}]
         if example_text is not None:
-            system_message.append({"role":"user","content":[{"type": "text", "text": example_text}]})
+            system_messages.append({"role":"user","content":[{"type": "text", "text": example_text}]})
         return system_messages
 
     def _compute_exclusion_length(self,prompt):
         inputs = self.processor.apply_chat_template(prompt,
         tokenize=True,
         return_tensors="pt",
-        add_generation_prompt=False,)
-        exclusion_length = inputs["input_ids"].shape[-1]
+        add_generation_prompt=False,
+        return_dict=True,)
+        exclusion_length = inputs["input_ids"].shape[1]
         del inputs
         return exclusion_length
 
     def __call__(self, query):
-        final_query = self.system_prompt.append({"role":"user","content":[{"type":"text","text":query}]})
+        final_query = self.system_prompt + [{"role":"user","content":[{"type":"text","text":query}]}]
         if self.embedding_style == "query_output":
             exclusion_length = self._compute_exclusion_length(self.system_prompt)
         elif self.embedding_style == "output_maxpool":
@@ -80,7 +81,7 @@ class InstructionTunerFeatures():
             exclusion_length = 0 
         final_query = self.processor.apply_chat_template(final_query,tokenize=True,
                 return_tensors="pt",
-                add_generation_prompt=True,)
+                add_generation_prompt=True,return_dict=True,padding=True,)
         if exclusion_length is None:
             exclusion_length = final_query["input_ids"].shape[-1]
         with torch.inference_mode():
@@ -90,9 +91,9 @@ class InstructionTunerFeatures():
         # Get the output based on removing the prompt
         output_embeddings = output_embeddings[exclusion_length:]
         if self.pooling_type == "max":
-            return torch.max(output_embeddings,dim=0)
-        elif self.pooling_type == "max":
-                return torch.mean(output_embeddings,dim=0)
+            return torch.max(output_embeddings,dim=0)[0]
+        elif self.pooling_type == "mean":
+                return torch.mean(output_embeddings,dim=0)[0]
         else:
             raise NotImplementedError
 
