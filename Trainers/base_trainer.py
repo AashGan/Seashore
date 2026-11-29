@@ -105,7 +105,7 @@ class BaseTrainer(pl.LightningModule):
         return loss
 
     def validation_step(self,batch,batch_idx):
-        x,y,video_key = batch['visual_features'],batch['gtscore'],batch['data_point'] # This might need to be changed to a dict, check with collate function
+        x,y,video_key = batch['visual_features'],batch['gtscore'],batch['data_points'] # This might need to be changed to a dict, check with collate function
         y_pred = self.model(x) #TODO: maybe change this to a dictionary output.
         y = y.to('cpu')
         dataset,video_index = video_key[0].split('/')

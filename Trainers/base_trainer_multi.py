@@ -82,7 +82,7 @@ class BaseTrainerMulti(pl.LightningModule):
     Assumes that models receive visual and textual features as a batch
     """
     def __init__(self, model:nn.Module, datasets:list|dict, eval_type:dict[str],
-                      post_process_dict:dict[str],lr:float=1e-5, criterion:Callable = F.mse_loss,
+                      post_process_dict:dict[str],lr:float=1e-5, criterion:Callable = F.mse_loss,include_features=False,
                  eval_criterion='corr'):
         super().__init__()
         self.model = model
@@ -93,7 +93,7 @@ class BaseTrainerMulti(pl.LightningModule):
         self.post_process_dict = post_process_dict
         self.criterion = criterion
         self.lr = lr  
-
+        self.include_feature = include_features
     def training_step(self, batch, batch_idx):
         x_vision, x_text, y_scores = batch['visual_features'], batch['text_features'], batch['gtscore']
         visual_mask = None
@@ -103,8 +103,12 @@ class BaseTrainerMulti(pl.LightningModule):
             text_mask = batch['text_mask']
 
         y_pred = self.model(x_vision,x_text,visual_mask,text_mask) # This might return embeddings, we need to account for this
-        loss = self.criterion(y_pred, y_scores, visual_mask)
-        self.log('train_loss', loss)
+        if self.include_feature:
+                    y_pred['frame_features'] = x_vision
+        loss = self.criterion(**y_pred,keyframe_labels= y_scores, keyframe_mask = visual_mask) 
+        
+        # Log the loss
+        self.log('train_loss', loss,prog_bar = True,)
         return loss 
     def validation_step(self,batch,batch_idx):
         x_vision, x_text, y_scores, video_key = batch['visual_features'], batch['text_features'], batch['gtscore'], batch['data_points'] 
@@ -120,13 +124,23 @@ class BaseTrainerMulti(pl.LightningModule):
         ground_truth_data = self.metadata_stores.get_gt(dataset,video_index)
         eval_type = self.eval_type[dataset]
         post_process = self.post_process_dict[dataset]
-        if self.eval_criterion =='corr':
-            result_dict = process_and_route_single(y_output,y,metadata,ground_truth_data,eval_type,post_process,self.eval_criterion)
-            self.log('kendall',result_dict['kendall'],prog_bar = True,on_epoch=True)
-            self.log('spearman',result_dict['spearman'],prog_bar = True,on_epoch=True)
-        elif self.eval_criterion == 'f1':
-            f1 = process_and_route_single(y_output,y,metadata,ground_truth_data,eval_type,post_process,self.eval_criterion)
-            self.log('f1',f1)
+        if y_output.shape[0]>1:
+            for i in range(len(y_output)):
+                if self.eval_criterion =='corr':
+                    result_dict = process_and_route_single(y_output[i],y[i],metadata,ground_truth_data,eval_type,post_process,self.eval_criterion)
+                    self.log('kendall',result_dict['kendall'],prog_bar = True,on_epoch=True)
+                    self.log('spearman',result_dict['spearman'],prog_bar = True,on_epoch=True)
+                elif self.eval_criterion == 'f1':
+                    f1 = process_and_route_single(y_output[i],y[i],metadata,ground_truth_data,eval_type,post_process,self.eval_criterion)
+                    self.log('f1',f1)
+        else:
+            if self.eval_criterion =='corr':
+                result_dict = process_and_route_single(y_output,y,metadata,ground_truth_data,eval_type,post_process,self.eval_criterion)
+                self.log('kendall',result_dict['kendall'],prog_bar = True,on_epoch=True)
+                self.log('spearman',result_dict['spearman'],prog_bar = True,on_epoch=True)
+            elif self.eval_criterion == 'f1':
+                f1 = process_and_route_single(y_output,y,metadata,ground_truth_data,eval_type,post_process,self.eval_criterion)
+                self.log('f1',f1)
 
     def configure_optimizers(self):
         optimizer = torch.optim.Adam(self.parameters(), lr=self.lr)

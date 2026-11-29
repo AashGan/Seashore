@@ -41,7 +41,7 @@ class BaseTrainerCTV(pl.LightningModule):
         y_outputs  = self.model(x)
         proj = y_outputs['projection']
         y_preds = y_outputs['model_predictions']
-        laln, lunif, lunif_fv, lunq = self.criterion(x,proj,y_preds,self.ratio_s,self.ratio_k1,s=self.train_div)
+        laln, lunif, lunif_fv, lunq = self.criterion(x,proj,scores= y_preds,ratio_s = self.ratio_s,ratio_k1= self.ratio_k1,s=self.train_div)
 
         if self.use_unq:
             total_loss =  laln.mean() + self.alpha * lunif.mean()  + 0.1 * lunif_fv.mean() + 0.1 * lunq
