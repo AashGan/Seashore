@@ -7,7 +7,7 @@ import os
 #eval target: gt, user_score, user_summary
 # post_process type: upsample, summary_gen, binarize_top_k,summary_gen_no_upsample
 def generate_json(batch_size,config_path,model_name,dataset,
-                  feature_name,split_type,split_file,eval_target,post_process):
+                  feature_name,split_type,split_file,eval_target,post_process,seed=15):
     
     data_configs= {
         'batch_size':batch_size,
@@ -39,7 +39,8 @@ def generate_json(batch_size,config_path,model_name,dataset,
     }
     meta_configs = {
         'save_top_k':0,
-        'device':[1]
+        'device':[1],
+           'seed':seed
     }
     training_config = {'data_configs':data_configs,'eval_configs':eval_configs,'model_configs':model_configs,'meta_configs':meta_configs}
     with open(config_path,'w') as f:
@@ -48,12 +49,12 @@ def generate_json(batch_size,config_path,model_name,dataset,
 
 if __name__ == "__main__":
     batch_size = 10 
-    config_path = 'Configs/xum_style_config/train_vtsum_blip_tt_ca_videoxum_can.json'
+    config_path = 'Configs/xum_style_config/train_vtsum_blip_tt_ca_mrhisum_can.json'
     model_name =  'vtsum_blip_tt_ca'
-    dataset = 'videoxum'
-    feature_name = 'blip'
+    dataset = 'mrhisum'
+    feature_name = 'clip_sm'
     split_type = 'orig'
-    split_file = 'Splits/sd_vsum_with_correct_split.json'
+    split_file = 'Splits/sm_mrhisum_split_adjusted.json'
     eval_target = 'gt'
     post_process = 'none'
     generate_json(batch_size,config_path,model_name,dataset,feature_name,split_type,split_file,eval_target,post_process)

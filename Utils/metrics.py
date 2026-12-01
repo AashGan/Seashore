@@ -115,18 +115,20 @@ def post_process_preds(pred,metadata,post_process,selection_percentage=0.15):
     if post_process =='none':
         return pred
     elif post_process == "upsample":
-        return upsample(pred,positions,n_frames)
+        return upsample(pred, positions, n_frames)
     elif post_process == "summary_gen":
         return generate_summary_single(shot_bound,pred,n_frames,positions,max_length= selection_percentage)
     elif post_process == "binarize_top_k":
         return binarize_top_percent(pred,selection_percentage)
+    elif post_process == "binarize_top_k_up":
+        return binarize_top_percent(upsample(pred, positions, n_frames))
     elif post_process == "summary_gen_no_up":
         return generate_summary_no_upsample(pred,shot_bound,selection_percentage)
     else:
         raise ValueError('provide an eval type: [none,upsample,summary_gen]')
 
 def process_and_route_single(pred:torch.Tensor,gt:torch.Tensor,metadata:dict,ground_truth_data:dict,
-                             eval_type:str,post_process:str = "upsample",f1_source:str= None,metric='corr',**kwargs):
+                             eval_type:str,post_process:str = "upsample",metric='corr',f1_source:str= None,**kwargs):
 
     selection_percentage = kwargs.get('selection_percentage',0.15)
     pred = pred.to('cpu').squeeze().numpy() if isinstance(pred,torch.Tensor) else pred
@@ -136,7 +138,7 @@ def process_and_route_single(pred:torch.Tensor,gt:torch.Tensor,metadata:dict,gro
         # Returns both Kendall and Spearman Correlation
         return evaluate_correlation(pred,gt,ground_truth_data,eval_type,post_process,metadata['positions'])
     elif metric =="f1":
-        assert post_process in ['summary_gen','binarize_top_k',"summary_gen_no_up"], "For F1 evaluation Post processing must be summary_gen, or binarize_top_k"
+        assert post_process in ['summary_gen','binarize_top_k',"summary_gen_no_up","binarize_top_k_up"], "For F1 evaluation Post processing must be summary_gen, or binarize_top_k"
         return evaluate_f1(pred,gt,ground_truth_data,metadata,post_process,eval_type)
     else:
         raise ValueError('provide an eval type: [corr,f1]')
@@ -164,7 +166,6 @@ def evaluate_correlation(pred,gt,ground_truth_data,eval_type,post_process,positi
             all_kendalls = [eval_kendall(pred,gt_i[positions]) for gt_i in user_score]
             all_spearmans = [eval_spearman(pred,gt_i[positions]) for gt_i in user_score]
         else:
-            print(user_score.shape)
             all_kendalls = [eval_kendall(pred,gt_i) for gt_i in user_score]
             all_spearmans = [eval_spearman(pred,gt_i) for gt_i in user_score]
 
@@ -175,7 +176,7 @@ def evaluate_correlation(pred,gt,ground_truth_data,eval_type,post_process,positi
     
 #TODO: implement f1, which takes the eval_type to have the "max" and "best" eval thing from past research
 def evaluate_f1(pred,gt,ground_truth_data,metadata,post_process,eval_type,f1_source=None):
-    assert eval_type in ['max','avg'], "evaluation is done either max or average"
+    assert eval_type in ['max','avg','gt'], "evaluation is done either max or average or directly with binary GT"
     if f1_source is None or f1_source =='user_summary':
         user_summaries = ground_truth_data['user_summary']
     elif f1_source =='user_score':
@@ -188,7 +189,7 @@ def evaluate_f1(pred,gt,ground_truth_data,metadata,post_process,eval_type,f1_sou
             if len(pred)!= len(user_summary):
                 user_summary = user_summary[metadata['positions']]
             scores.append(f1_score(user_summary,pred))
-        elif post_process == 'summary_gen':
+        elif post_process in ['summary_gen','binarize_top_k_up']:
             scores.append(f1_score(user_summary,pred))
         else:
             raise NotImplementedError
