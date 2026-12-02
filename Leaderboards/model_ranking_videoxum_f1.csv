@@ -1,0 +1,9 @@
+model_name,eval_type,post_process_type,orig,result
+pgl_sum_average_gt,avg,binarize_top_k,orig,0.2252122163772583
+vasnet_average_gt,avg,binarize_top_k,orig,0.19353778660297394
+sl_module_average_gt,avg,binarize_top_k,orig,0.19211989641189575
+vtsum_blip_tt_ca_with_text_summary,avg,binarize_top_k,orig,0.2253154218196869
+casum_average_gt,avg,binarize_top_k,orig,0.0
+sd_vsum_test,gt,binarize_top_k,can,0.2275678962469101
+vtsum_blip_tt_ca_with_text_summary,avg,binarize_top_k,orig,0.22038164734840393
+vtsum_blip_tt_ca_with_text_summary,avg,binarize_top_k,orig,0.24110351502895355

@@ -1,0 +1,10 @@
+model_name,eval_type,post_process_type,can,result
+mars_average_gt,avg,binarize_top_k_up,can,0.19440000951290132
+llmvs_average_gt,avg,binarize_top_k_up,can,0.2072942078113556
+pgl_sum_average_gt,avg,binarize_top_k_up,can,0.2207448273897171
+vasnet_average_gt,avg,binarize_top_k_up,can,0.20748406946659087
+csta_average_gt,avg,binarize_top_k_up,can,0.19506963789463044
+sl_module_average_gt,avg,binarize_top_k_up,can,0.18610706627368928
+ctv_model_test,avg,binarize_top_k_up,can,0.20085374712944032
+clip_it_test,avg,binarize_top_k_up,can,0.18414482176303865
+casum_average_gt,avg,binarize_top_k_up,can,0.1663987711071968
