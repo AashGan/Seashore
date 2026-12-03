@@ -13,3 +13,7 @@ clip_it_test,gt,none,orig,0.07378897815942764
 vtsum_blip_tt_ca_with_text_summary,gt,binarize_top_k,orig,0.14895576238632202
 casum_average_gt,gt,binarize_top_k,orig,0.005451378412544727
 casum_average_gt,gt,none,orig,0.011691357009112835
+clip_it_test,gt,binarize_top_k,orig,-inf
+clip_it_test,gt,none,orig,0.08087708055973053
+casum_average_gt,gt,binarize_top_k,orig,0.049207378178834915
+csta_average_gt,gt,none,orig,0.1689351499080658

@@ -7,3 +7,5 @@ ctv_model_test,avg,binarize_top_k,orig,0.19093440473079681
 casum_average_gt,avg,binarize_top_k,orig,0.16298042237758636
 clip_it_test,avg,binarize_top_k,orig,0.2062596082687378
 casum_average_gt,avg,binarize_top_k,orig,0.16298042237758636
+clip_it_test,avg,binarize_top_k,orig,0.21139167249202728
+casum_average_gt,avg,binarize_top_k,orig,0.18849094212055206

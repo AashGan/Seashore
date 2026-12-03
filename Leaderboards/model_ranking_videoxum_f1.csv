@@ -7,3 +7,4 @@ casum_average_gt,avg,binarize_top_k,orig,0.0
 sd_vsum_test,gt,binarize_top_k,can,0.2275678962469101
 vtsum_blip_tt_ca_with_text_summary,avg,binarize_top_k,orig,0.22038164734840393
 vtsum_blip_tt_ca_with_text_summary,avg,binarize_top_k,orig,0.24110351502895355
+sd_vsum_test,gt,binarize_top_k,can,0.25230303406715393

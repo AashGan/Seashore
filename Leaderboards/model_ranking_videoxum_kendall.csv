@@ -16,3 +16,4 @@ vtsum_blip_tt_ca_with_text_summary,user_score,none,orig,0.07569405436515808
 vtsum_blip_tt_ca_with_text_summary,gt,none,orig,0.16029256582260132
 vtsum_blip_tt_ca_with_text_summary,user_score,none,orig,0.09838564693927765
 vtsum_blip_tt_ca_with_text_summary,gt,none,orig,0.19238685071468353
+sd_vsum_test,gt,none,can,0.11174879223108292
